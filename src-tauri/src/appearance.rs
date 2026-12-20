@@ -59,7 +59,7 @@ pub fn sync_window(app: &AppHandle, running: bool, paused: bool) {
         }),
         _ => None,
     };
-    let _ = w.set_overlay_icon(icon);
+    crate::platform::set_taskbar_dot(&w, icon);
 }
 
 /// A toast, if notifications are on. Windows may still suppress it (Focus Assist), and a

@@ -9,6 +9,7 @@ import {
 } from "./types";
 import { TimeField } from "./controls";
 import { UpdateBanner } from "./updates";
+import { OS } from "./os";
 
 const RUN_FOR: [string, string][] = [
   ["forever", "Until I stop"],
@@ -46,7 +47,7 @@ function describe(s: Status): { title: string; detail: string; tone: Tone } {
       return { title: "Running", detail: s.next_move_in_secs == null ? "Starting." : `Next move in ${clock(s.next_move_in_secs)}`, tone: "on" };
     case "running_blocked":
       return {
-        title: "Running, but Windows blocked the last move",
+        title: `Running, but ${OS} blocked the last move`,
         detail: "An app running as administrator is in front. Click another window and the next move will land.",
         tone: "warn",
       };
@@ -78,7 +79,7 @@ function explanation(input: InputSettings, run: RunSettings): string {
       : input.motion === "Virtual"
         ? "nudges the mouse invisibly"
         : "moves your mouse a few pixels and back";
-  return `When running, this ${what} once your PC has had no input for a while. Windows, the screen lock and apps that watch for idle time, such as Teams and Slack, see that as activity. It also keeps the PC from sleeping. Monitoring software can detect simulated input.`;
+  return `When running, this ${what} once your PC has had no input for a while. ${OS}, the screen lock and apps that watch for idle time, such as Teams and Slack, see that as activity. It also keeps the PC from sleeping. Monitoring software can detect simulated input.`;
 }
 
 function summary(input: InputSettings, run: RunSettings): string {
@@ -165,7 +166,7 @@ export default function Home({ go }: { go: (page: "movement" | "behaviour") => v
     setTesting(true);
     invoke("test_move").catch(() => {});
     if (input && input.key === 0 && input.motion === "Virtual") {
-      setNote("Sent an invisible move: the cursor stays put, but Windows saw input.");
+      setNote(`Sent an invisible move: the cursor stays put, but ${OS} saw input.`);
       window.setTimeout(() => setNote(null), 2500);
     }
     window.setTimeout(() => setTesting(false), 800); // one path at a time, not a queue of them

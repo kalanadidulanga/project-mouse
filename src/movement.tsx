@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { DIRECTIONS, KEYS, type InputSettings, type Motion, type Speed } from "./types";
 import { NumberField, SettingRow, Switch } from "./controls";
+import { OS } from "./os";
 
 const SPEEDS: [Speed, string][] = [["Slow", "Slow"], ["Normal", "Normal"], ["Fast", "Fast"], ["Custom", "Custom"]];
 
@@ -20,7 +21,7 @@ export default function Movement() {
   const test = () => {
     invoke("test_move").catch(() => {});
     if (s && s.key === 0 && s.motion === "Virtual") {
-      setNote("Sent an invisible move: the cursor stays put, but Windows saw input.");
+      setNote(`Sent an invisible move: the cursor stays put, but ${OS} saw input.`);
       window.setTimeout(() => setNote(null), 2500);
     }
   };
@@ -53,7 +54,7 @@ export default function Movement() {
           <SettingRow
             title="Direction"
             hint="Every movement comes back to where it started."
-            help="Invisible nudges the mouse one pixel and back in the same instant: Windows sees input and nothing moves on screen. Use it while you share your screen."
+            help={`Invisible nudges the mouse one pixel and back in the same instant: ${OS} sees input and nothing moves on screen. Use it while you share your screen.`}
           >
             <select className="btn" aria-label="Direction" value={s.motion} onChange={(e) => save({ ...s, motion: e.target.value as Motion })}>
               {DIRECTIONS.map((g) => (

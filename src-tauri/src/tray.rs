@@ -83,7 +83,12 @@ pub fn tooltip(
             }
             None => "Paused".to_string(),
         },
-        StatusKind::RunningBlocked => "Running · Windows blocked the last move".to_string(),
+        StatusKind::RunningBlocked => {
+            format!(
+                "Running · {} blocked the last move",
+                crate::platform::OS_NAME
+            )
+        }
     };
     let mut s = format!("project-mouse: {state}");
     if let Some(left) = rule_left_secs {
@@ -104,7 +109,7 @@ pub fn menu(app: &AppHandle, running: bool) -> tauri::Result<Menu<Wry>> {
     let autostart = CheckMenuItem::with_id(
         app,
         "autostart",
-        "Start with Windows",
+        crate::platform::AUTOSTART_LABEL,
         true,
         app.autolaunch().is_enabled().unwrap_or(false),
         None::<&str>,

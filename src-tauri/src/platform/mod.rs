@@ -1,6 +1,8 @@
 //! The portability boundary (CROSS-PLATFORM §2, constitution IV).
 //! No `#[cfg(windows)]` anywhere in `core/`; it lives only under here.
 
+#[cfg(target_os = "linux")]
+pub mod linux;
 pub mod mock;
 #[cfg(windows)]
 pub mod windows;
@@ -119,6 +121,35 @@ pub fn trim_working_set() {
     windows::trim_working_set();
 }
 
+/// The OS's name, for user-facing wording ("Windows blocked the last move").
+#[cfg(windows)]
+pub const OS_NAME: &str = "Windows";
+#[cfg(not(windows))]
+pub const OS_NAME: &str = "Linux";
+
+/// The tray's autostart item.
+#[cfg(windows)]
+pub const AUTOSTART_LABEL: &str = "Start with Windows";
+#[cfg(not(windows))]
+pub const AUTOSTART_LABEL: &str = "Start when I log in";
+
+/// Per-OS process setup, first thing in `run`, before any thread or window exists.
+pub fn prepare_process() {
+    #[cfg(target_os = "linux")]
+    linux::prepare_process();
+}
+
+/// The taskbar overlay dot (running / paused). A Windows taskbar feature; a no-op elsewhere.
+pub fn set_taskbar_dot<R: tauri::Runtime>(
+    window: &tauri::WebviewWindow<R>,
+    icon: Option<tauri::image::Image<'static>>,
+) {
+    #[cfg(windows)]
+    let _ = window.set_overlay_icon(icon);
+    #[cfg(not(windows))]
+    let _ = (window, icon);
+}
+
 /// Run `on_tick` every ~`period_ms` until it returns `false`. Windows uses a coalescing waitable
 /// timer (idle CPU ~0, ARCHITECTURE §7); other OSes fall back to a sleep loop.
 pub fn run_tick_loop(period_ms: u32, tolerable_ms: u32, on_tick: impl FnMut() -> bool) {
@@ -139,37 +170,52 @@ pub fn run_tick_loop(period_ms: u32, tolerable_ms: u32, on_tick: impl FnMut() ->
     }
 }
 
-/// Local (weekday 0=Mon..6=Sun, minutes-of-day 0..1440) for schedule evaluation. (0,0) off Windows.
+/// Local (weekday 0=Mon..6=Sun, minutes-of-day 0..1440) for schedule evaluation. (0,0) where no
+/// backend exists.
 pub fn local_time() -> (u8, u16) {
     #[cfg(windows)]
     {
         windows::local_time()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::local_time()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         (0, 0)
     }
 }
 
-/// Raw `GetLastInputInfo.dwTime` tick (u32), for the self-injection filter. 0 off Windows.
+/// Raw last-input tick (u32, `GetLastInputInfo.dwTime` on Windows), for the self-injection
+/// filter. Same clock domain as `tick_now`. 0 where no backend exists.
 pub fn last_input_tick() -> u32 {
     #[cfg(windows)]
     {
         windows::last_input_tick()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::last_input_tick()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         0
     }
 }
 
-/// Raw `GetTickCount` (u32), same clock domain as `last_input_tick`. 0 off Windows.
+/// Raw millisecond tick (u32, `GetTickCount` on Windows), same clock domain as
+/// `last_input_tick`. 0 where no backend exists.
 pub fn tick_now() -> u32 {
     #[cfg(windows)]
     {
         windows::tick_now()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::tick_now()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         0
     }
@@ -177,20 +223,24 @@ pub fn tick_now() -> u32 {
 
 // (system idle in ms is derived from last_input_tick/tick_now by the input engine's IdleTracker.)
 
-/// This process's working-set bytes (for the memory readout). 0 off Windows.
+/// This process's working-set bytes (for the memory readout). 0 where no backend exists.
 pub fn working_set_bytes() -> u64 {
     #[cfg(windows)]
     {
         windows::working_set_bytes()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::working_set_bytes()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         0
     }
 }
 
-/// The real platform for this build. Windows in M1; other OSes get no-op guards so the crate
-/// compiles cross-platform (the boundary is proven even while only Windows is implemented).
+/// The real platform for this build: Windows, Linux (X11; power inhibition also on Wayland), and
+/// no-op guards elsewhere so the crate still compiles.
 pub fn real() -> Platform {
     #[cfg(windows)]
     {
@@ -209,7 +259,24 @@ pub fn real() -> Platform {
             },
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        Platform {
+            power: Arc::new(linux::power::LinuxPowerGuard::new()),
+            processes: Arc::new(linux::process::LinuxProcessMonitor::new()),
+            foreground: Arc::new(linux::foreground::LinuxForegroundMonitor::new()),
+            power_source: Arc::new(linux::load::LinuxPowerSource::new()),
+            input: Arc::new(linux::input::LinuxInputInjector::new()),
+            inspector: Arc::new(linux::inspect::LinuxPowerInspector::new()),
+            session: Arc::new(linux::session::LinuxSessionMonitor::new()),
+            caps: Capabilities {
+                can_prevent_system_sleep: true,
+                can_prevent_display_sleep: true,
+                can_autostart: true,
+            },
+        }
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         Platform {
             power: Arc::new(mock::NoopPowerGuard::default()),

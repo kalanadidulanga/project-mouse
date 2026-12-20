@@ -85,10 +85,12 @@ struct Persist {
     enabled: bool,
 }
 
+/// `logs` beside the settings file: beside the exe when that folder is writable (the Windows
+/// install and portable copies, as before), else in the per-user settings folder.
 fn log_dir() -> PathBuf {
-    std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.join("logs")))
+    store::resolve_config_path()
+        .parent()
+        .map(|d| d.join("logs"))
         .unwrap_or_else(std::env::temp_dir)
 }
 
@@ -477,6 +479,7 @@ async fn check_and_install(app: tauri::AppHandle, auto: bool) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    platform::prepare_process();
     let _log_guard = logging::init(&log_dir());
 
     let platform = platform::real();

@@ -2856,6 +2856,7 @@ dependencies = [
 name = "project-mouse"
 version = "1.0.2"
 dependencies = [
+ "libc",
  "roxmltree",
  "serde",
  "serde_json",
@@ -2870,6 +2871,8 @@ dependencies = [
  "tracing-appender",
  "tracing-subscriber",
  "windows",
+ "x11rb",
+ "zbus",
 ]
 
 [[package]]

@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { RunSettings } from "./types";
 import { SettingRow, Switch } from "./controls";
+import { AUTOSTART, isLinux, OS } from "./os";
 
 export default function Behaviour() {
   const [run, setRun] = useState<RunSettings | null>(null);
@@ -25,7 +26,7 @@ export default function Behaviour() {
     invoke<string[]>("list_running_apps").then(setRunning).catch(() => {});
     invoke<boolean>("hotkey_ok").then(setHotkey).catch(() => {});
     readAutostart();
-    // The tray can flip Start with Windows too; stay in step with it.
+    // The tray can flip autostart too; stay in step with it.
     const un = listen("state:changed", readAutostart);
     return () => {
       un.then((f) => f());
@@ -79,7 +80,7 @@ export default function Behaviour() {
         <SettingRow
           title="While presenting"
           hint="Presentations, full-screen videos and games. Moves stop and the PC stays awake."
-          help="Windows reports when presentation mode is on or an app is full screen. Nothing on screen twitches while people are watching."
+          help={`${OS} reports when ${isLinux ? "the screen is locked" : "presentation mode is on"} or an app is full screen. Nothing on screen twitches while people are watching.`}
         >
           <Switch label="Pause while presenting" on={run.pause_when_presenting} onChange={(v) => saveRun({ ...run, pause_when_presenting: v })} />
         </SettingRow>
@@ -127,8 +128,8 @@ export default function Behaviour() {
         <SettingRow title="Start automatically when project-mouse opens">
           <Switch label="Start automatically when project-mouse opens" on={run.start_on_launch} onChange={(v) => saveRun({ ...run, start_on_launch: v })} />
         </SettingRow>
-        <SettingRow title="Start project-mouse with Windows" hint="It opens in the tray, without this window.">
-          <Switch label="Start project-mouse with Windows" on={autostart} onChange={toggleAutostart} />
+        <SettingRow title={AUTOSTART} hint="It opens in the tray, without this window.">
+          <Switch label={AUTOSTART} on={autostart} onChange={toggleAutostart} />
         </SettingRow>
         {autostartErr && <p className="note error">{autostartErr}</p>}
         <p className="note">
