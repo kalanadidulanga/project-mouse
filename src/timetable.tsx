@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { EVERY_DAY, WEEKDAYS, type Blackout, type Schedule, type Timetable } from "./types";
 import { DaysPicker, Switch, TimeField } from "./controls";
+import { AUTOSTART } from "./os";
 
 function useTimetable(): [Timetable | null, (t: Timetable) => void] {
   const [t, setT] = useState<Timetable | null>(null);
@@ -37,7 +38,7 @@ export function Schedules() {
       <h1>Schedules</h1>
       <p className="note">
         Start or stop at set times. If you start or stop it yourself in between, that stands until the next scheduled
-        time. If project-mouse opens after today's start time, it starts then. It has to be running in the tray, so turn on Start with Windows (Behaviour).
+        time. If project-mouse opens after today's start time, it starts then. It has to be running in the tray, so turn on {AUTOSTART} (Behaviour).
       </p>
       {t.schedules.length === 0 && <p className="empty">No schedules yet.</p>}
       {t.schedules.map((s, i) => (

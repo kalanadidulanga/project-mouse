@@ -48,9 +48,21 @@ pub fn resolve_config_path() -> PathBuf {
         .ok()
         .and_then(|p| p.parent().map(Path::to_path_buf))
         .unwrap_or_else(|| PathBuf::from("."));
-    let appdata = std::env::var_os("APPDATA").map(PathBuf::from);
     let writable = dir_is_writable(&exe_dir);
-    choose_config_path(&exe_dir, appdata.as_deref(), writable)
+    choose_config_path(&exe_dir, user_config_dir().as_deref(), writable)
+}
+
+/// The per-user settings folder: `%APPDATA%` on Windows; `$XDG_CONFIG_HOME` or `~/.config`
+/// elsewhere (Linux installs to `/usr/bin`, which is never writable).
+fn user_config_dir() -> Option<PathBuf> {
+    let var = |k: &str| {
+        std::env::var_os(k)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    var("APPDATA")
+        .or_else(|| var("XDG_CONFIG_HOME"))
+        .or_else(|| var("HOME").map(|h| h.join(".config")))
 }
 
 fn dir_is_writable(dir: &Path) -> bool {

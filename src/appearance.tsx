@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Appearance as A } from "./types";
 import { SettingRow, Switch } from "./controls";
+import { OS } from "./os";
 
 export default function Appearance() {
   const [a, setA] = useState<A | null>(null);
@@ -27,7 +28,7 @@ export default function Appearance() {
         <SettingRow
           title="Notifications"
           hint="Only for things you didn't do yourself."
-          help="A schedule starting or stopping it, Run for ending, or Windows blocking a move. Your own clicks never notify."
+          help={`A schedule starting or stopping it, Run for ending, or ${OS} blocking a move. Your own clicks never notify.`}
         >
           <Switch label="Notifications" on={a.notifications} onChange={(v) => save({ ...a, notifications: v })} />
         </SettingRow>

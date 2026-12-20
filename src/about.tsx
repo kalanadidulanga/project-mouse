@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { clock, type Status } from "./types";
 import { UpdateSettings } from "./updates";
+import { isLinux, OS } from "./os";
 
 type LegacyRule = { id: string; name: string; enabled: boolean };
 type ProfileView = { id: string; name: string; rules: LegacyRule[] };
@@ -37,7 +38,7 @@ function fmtIdle(secs: number): string {
   return m < 60 ? `${m}m ${s}s` : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
-const ELEVATED_CMD = "powercfg /requests";
+const ELEVATED_CMD = isLinux ? "systemd-inhibit --list" : "powercfg /requests";
 
 /** E1. Two things the panel can state without admin: exactly what we hold, and exactly what
  *  Windows will report to an unelevated process. It does not merge them, and it does not claim
@@ -85,25 +86,24 @@ function WhyAwake() {
       <p className="why-line">{ourLine}</p>
 
       {r && !r.readable && (
-        <p className="why-line">Windows would not tell us what else is holding a power request.</p>
+        <p className="why-line">{OS} would not tell us what else is holding a power request.</p>
       )}
       {r?.readable && (
         <p className="why-line">
           {held.length
-            ? `Windows also reports a request on this machine to ${
+            ? `${OS} also reports a request on this machine to ${
                 held.length > 1
                   ? `${held.slice(0, -1).join(", ")} and ${held[held.length - 1]}`
                   : held[0]
               }.`
-            : "Windows reports no other request it will show us."}
+            : `${OS} reports no other request it will show us.`}
         </p>
       )}
 
       <p className="note">
-        That second line is what Windows will tell a program running without administrator rights.
-        It does not name the program, and it does not cover every kind of request, so treat it as
-        a hint, not an inventory. To get the full list with names, run this from an elevated
-        prompt:
+        {isLinux
+          ? "That second line counts the sleep and idle locks held through logind. Locks held only with the desktop's session manager are not in it, so treat it as a hint, not an inventory. To see the logind locks with names, run this in a terminal:"
+          : "That second line is what Windows will tell a program running without administrator rights. It does not name the program, and it does not cover every kind of request, so treat it as a hint, not an inventory. To get the full list with names, run this from an elevated prompt:"}
       </p>
       <div className="cmd">
         <code>{ELEVATED_CMD}</code>
@@ -268,7 +268,7 @@ export default function About() {
 
       <details className="section troubleshoot">
         <summary>Troubleshooting</summary>
-        <h2>What Windows is being asked for</h2>
+        <h2>What {OS} is being asked for</h2>
         <Readout diag={diag} />
         <WhyAwake />
         <h2>Recent activity</h2>
